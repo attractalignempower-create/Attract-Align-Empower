@@ -1,1 +1,26 @@
 .aae-root { --ease-rise: cubic-bezier(.22,1,.36,1); }
+
+/* ---------- Floor: focus, labels, reveal timing ---------- */
+.aae-root :focus-visible { outline: 1.5px solid var(--gold); outline-offset: 4px; }
+.aae-root input:focus-visible { outline-offset: 2px; }
+.aae-root .sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.aae-root.js-motion .fade-up {
+  transform: translateY(18px);
+  transition: opacity .8s var(--ease-rise), transform .9s var(--ease-rise);
+}
+@media (max-width: 768px) {
+  .aae-root .aae-section .wrap .gold-line,
+  .aae-root .become-content .gold-line { margin-left: auto; margin-right: auto; }
+}
+
+/* ---------- Reduced motion: final states, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
+  .aae-root *, .aae-root *::before, .aae-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

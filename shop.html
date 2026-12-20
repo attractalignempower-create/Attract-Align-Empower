@@ -1,6 +1,6 @@
 <!-- ATTRACT ALIGN EMPOWER™ -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -69,12 +69,12 @@
   .aae-root .gold-line.center { margin-left: auto; margin-right: auto; }
 
   /* ---------- Fade-up on scroll ---------- */
-  .aae-root .fade-up {
+  .aae-root.js-motion .fade-up {
     opacity: 0;
     transform: translateY(28px);
     transition: opacity 0.9s ease, transform 0.9s ease;
   }
-  .aae-root .fade-up.in-view { opacity: 1; transform: translateY(0); }
+  .aae-root.js-motion .fade-up.in-view { opacity: 1; transform: translateY(0); }
   .aae-root .fade-up.d1 { transition-delay: 0.12s; }
   .aae-root .fade-up.d2 { transition-delay: 0.24s; }
   .aae-root .fade-up.d3 { transition-delay: 0.36s; }
@@ -619,7 +619,6 @@
     color: var(--ivory);
     font-family: 'Jost', sans-serif;
     font-size: 14px;
-    outline: none;
   }
   .signup-form input::placeholder { color: rgba(250,247,242,0.55); }
   .signup-form button {
@@ -732,6 +731,31 @@
 
 /* aae-motion:start */
 .aae-root { --ease-rise: cubic-bezier(.22,1,.36,1); }
+
+/* ---------- Floor: focus, labels, reveal timing ---------- */
+.aae-root :focus-visible { outline: 1.5px solid var(--gold); outline-offset: 4px; }
+.aae-root input:focus-visible { outline-offset: 2px; }
+.aae-root .sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.aae-root.js-motion .fade-up {
+  transform: translateY(18px);
+  transition: opacity .8s var(--ease-rise), transform .9s var(--ease-rise);
+}
+@media (max-width: 768px) {
+  .aae-root .aae-section .wrap .gold-line,
+  .aae-root .become-content .gold-line { margin-left: auto; margin-right: auto; }
+}
+
+/* ---------- Reduced motion: final states, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
+  .aae-root *, .aae-root *::before, .aae-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 /* aae-motion:end */
 </style>
 
@@ -849,7 +873,7 @@
         <a href="shop.html">Shop</a>
       </div>
       <a href="#join-form" class="nav-cta">Join the Movement</a>
-      <button class="nav-toggle" id="navToggle" aria-label="Open menu">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navMobilePanel">
         <span></span><span></span><span></span>
       </button>
     </div>
@@ -968,6 +992,7 @@
       <p class="lede">New products, early access, and launch pricing &mdash; straight to your inbox before anyone else.</p>
       <div class="signup-box" id="join-form">
         <form class="signup-form" id="aaeSignupForm">
+          <label for="aaeEmailInput" class="sr-only">Email address</label>
           <input type="email" id="aaeEmailInput" placeholder="Your email address" required />
           <button type="submit">Notify Me</button>
         </form>
@@ -1118,6 +1143,44 @@
 <script>
 /* aae-motion:start */
 (function () {
+  var root = document.getElementById('aae-top');
+  if (!root) return;
+  root.classList.add('js-motion');
+
+  // ---------- Reveal on scroll: starts just before an element enters, runs once ----------
+  function reveal(el) {
+    el.classList.add('in-view');
+    if (el.classList.contains('gold-line')) el.classList.add('revealed');
+    el.querySelectorAll('.gold-line').forEach(function (l) { l.classList.add('revealed'); });
+    el.dispatchEvent(new CustomEvent('aae:reveal'));
+  }
+  var targets = root.querySelectorAll('.fade-up, .section-head .gold-line');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        reveal(e.target);
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px 10% 0px' });
+    targets.forEach(function (el) { io.observe(el); });
+  } else {
+    targets.forEach(reveal);
+  }
+
+  // ---------- Menu: expose state, close on Escape ----------
+  var nav = document.getElementById('aaeNav');
+  var toggle = document.getElementById('navToggle');
+  if (nav && toggle) {
+    var sync = function () { toggle.setAttribute('aria-expanded', String(nav.classList.contains('mobile-open'))); };
+    new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('mobile-open')) {
+        nav.classList.remove('mobile-open');
+        toggle.focus();
+      }
+    });
+  }
 })();
 /* aae-motion:end */
 </script>

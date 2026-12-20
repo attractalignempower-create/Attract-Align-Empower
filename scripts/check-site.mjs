@@ -61,6 +61,30 @@ check('every animation in src/motion.css has a reduced-motion override', () => {
   }
 });
 
+// ---- Task 2: floor fixes
+for (const page of PAGES) {
+  check(`${page}: zoom allowed`, () => assert.ok(!read(page).includes('maximum-scale')));
+  check(`${page}: fade-up hidden only under .js-motion`, () => {
+    const pageCss = read(page).split('</style>')[0];
+    for (const r of rules(pageCss).filter((r) => !r.reduced && /\.fade-up(?![.\w-])/.test(r.sel))) {
+      if (/opacity:\s*0(?![.\d])/.test(r.body)) assert.ok(r.sel.includes('.js-motion'), `ungated: ${r.sel}`);
+    }
+  });
+  check(`${page}: email input labelled`, () => assert.match(read(page), /<label[^>]+for="aaeEmailInput"/));
+  check(`${page}: email input keeps its focus outline`, () => {
+    const input = rules(read(page).split('</style>')[0]).find((r) => r.sel.includes('input[type="email"]') && !r.reduced);
+    assert.ok(!/outline:\s*none/.test(input.body));
+  });
+  check(`${page}: menu toggle exposes its state`, () => {
+    const tag = read(page).match(/<button[^>]*id="navToggle"[^>]*>/)[0];
+    assert.ok(tag.includes('aria-expanded="false"') && tag.includes('aria-controls="navMobilePanel"'), tag);
+  });
+}
+check('focus ring exists', () => assert.ok(motionRules.some((r) => r.sel.includes(':focus-visible') && /outline:/.test(r.body))));
+check('js-motion is set by the motion layer', () => assert.match(js, /classList\.add\('js-motion'\)/));
+check('observer unobserves after reveal', () => assert.match(js, /unobserve\(/));
+check('menu closes on Escape', () => assert.match(js, /'Escape'/));
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }
