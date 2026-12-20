@@ -58,6 +58,17 @@
   function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
   root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
 
+  // ---------- Pointer light: feed the pointer position to cards as --mx / --my ----------
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.querySelectorAll('.pillar-card, .shop-card').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      }, { passive: true });
+    });
+  }
+
   // ---------- Menu: expose state, close on Escape ----------
   var nav = document.getElementById('aaeNav');
   var toggle = document.getElementById('navToggle');

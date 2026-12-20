@@ -101,6 +101,15 @@ check('rise-line has a reduced-motion final state', () =>
 check('frames draw with clip-path', () =>
   assert.ok(motionRules.some((r) => r.sel.includes('.hero-image-frame::before') && /clip-path/.test(r.body))));
 
+// ---- Task 5: pointer light + button sweeps
+check('pointer effects are inside a hover:hover media query', () => {
+  const offenders = motionRules.filter((r) => !r.hover && (/:hover/.test(r.sel) || /var\(--m[xy]/.test(r.body)));
+  assert.equal(offenders.length, 0, offenders.map((r) => r.sel).join(' | '));
+});
+check('pillar light exists', () => assert.ok(motionRules.some((r) => r.hover && r.sel.includes('.pillar-card::before') && /--mx/.test(r.body))));
+check('buttons sweep', () => assert.ok(motionRules.some((r) => r.sel.includes('.btn-solid::before') && /scaleX\(0\)/.test(r.body))));
+check('pointer listener is passive', () => assert.match(js, /'pointermove'[\s\S]{0,400}passive:\s*true/));
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }

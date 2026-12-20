@@ -821,6 +821,64 @@
 @keyframes aae-draw { to { clip-path: inset(0); } }
 @keyframes aae-focus { from { transform: scale(1.06); filter: blur(6px); } }
 
+/* ---------- Buttons: color sweeps in from the left behind the label ---------- */
+.aae-root .btn-solid, .aae-root .btn-outline, .aae-root .nav-cta, .aae-root .card-cta {
+  position: relative; isolation: isolate; overflow: hidden;
+}
+.aae-root .btn-solid::before, .aae-root .card-cta.solid::before,
+.aae-root .btn-outline::before, .aae-root .nav-cta::before, .aae-root .card-cta:not(.solid)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 350ms var(--ease-rise);
+}
+.aae-root .btn-solid::before, .aae-root .card-cta.solid::before { background: var(--gold); }
+.aae-root .btn-outline::before, .aae-root .nav-cta::before, .aae-root .card-cta:not(.solid)::before { background: var(--charcoal); }
+.aae-root .btn-solid:focus-visible::before, .aae-root .card-cta:focus-visible::before,
+.aae-root .btn-outline:focus-visible::before, .aae-root .nav-cta:focus-visible::before { transform: scaleX(1); }
+.aae-root a.btn-solid:focus-visible, .aae-root .shop-card .card-cta.solid:focus-visible { color: var(--charcoal); }
+.aae-root a.btn-outline:focus-visible, .aae-root .nav-cta:focus-visible, .aae-root .shop-card .card-cta:not(.solid):focus-visible { color: var(--ivory); }
+
+@media (hover: hover) and (pointer: fine) {
+  .aae-root .btn-solid:hover::before, .aae-root .card-cta:hover::before,
+  .aae-root .btn-outline:hover::before, .aae-root .nav-cta:hover::before { transform: scaleX(1); }
+  /* charcoal on gold is about 6.5:1 */
+  .aae-root a.btn-solid:hover, .aae-root .shop-card .card-cta.solid:hover {
+    background: var(--charcoal); color: var(--charcoal); transform: none;
+  }
+  .aae-root a.btn-outline:hover, .aae-root .nav-cta:hover, .aae-root .shop-card .card-cta:not(.solid):hover {
+    background: transparent; color: var(--ivory);
+  }
+
+  /* ---------- Pillars: warm light follows the pointer, the rest of the row steps back ---------- */
+  .aae-root .pillar-card > * { position: relative; transition: opacity 400ms var(--ease-rise); }
+  .aae-root .pillar-card::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(201,169,110,.16), transparent 70%);
+    opacity: 0; transition: opacity 400ms var(--ease-rise);
+  }
+  .aae-root .pillar-card:hover::before { opacity: 1; }
+  .aae-root .pillars-grid:has(.pillar-card:hover) .pillar-card:not(:hover) > * { opacity: .5; }
+  .aae-root .pillar-card h3::after {
+    content: ''; position: absolute; left: 0; bottom: -8px; width: 48px; height: 1px;
+    background: var(--gold); transform: scaleX(0); transform-origin: left;
+    transition: transform 450ms var(--ease-rise);
+  }
+  .aae-root .pillar-card:hover h3::after { transform: scaleX(1); }
+  .aae-root .pillar-card .pillar-themes span { transition: transform 400ms var(--ease-rise), color 400ms ease; }
+  .aae-root .pillar-card:hover .pillar-themes span { transform: translateX(6px); color: var(--gold); }
+  .aae-root .pillar-card .pillar-themes span:nth-child(2) { transition-delay: 40ms; }
+  .aae-root .pillar-card .pillar-themes span:nth-child(3) { transition-delay: 80ms; }
+  .aae-root .pillar-card .pillar-themes span:nth-child(4) { transition-delay: 120ms; }
+
+  .aae-root .shop-card { position: relative; }
+  .aae-root .shop-card::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(201,169,110,.10), transparent 70%);
+    opacity: 0; transition: opacity 400ms var(--ease-rise);
+  }
+  .aae-root .shop-card:hover::before { opacity: 1; }
+}
+
 /* ---------- Reduced motion: final states, nothing moves ---------- */
 @media (prefers-reduced-motion: reduce) {
   .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
@@ -1194,6 +1252,17 @@
   }
   function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
   root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
+
+  // ---------- Pointer light: feed the pointer position to cards as --mx / --my ----------
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.querySelectorAll('.pillar-card, .shop-card').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      }, { passive: true });
+    });
+  }
 
   // ---------- Menu: expose state, close on Escape ----------
   var nav = document.getElementById('aaeNav');
