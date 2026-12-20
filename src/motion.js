@@ -57,6 +57,12 @@
   }
   function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
   root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
+  root.querySelectorAll('.become-section h2').forEach(function (h) {
+    var host = h.closest('.fade-up');
+    splitLines(h);
+    if (!host || host.classList.contains('in-view')) return rise(h);
+    host.addEventListener('aae:reveal', function () { rise(h); }, { once: true });
+  });
 
   // ---------- Pointer light: feed the pointer position to cards as --mx / --my ----------
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {

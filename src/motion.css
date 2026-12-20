@@ -147,10 +147,52 @@
   .aae-root .shop-card:hover::before { opacity: 1; }
 }
 
+/* ---------- Become: the photo settles as it passes through the view ---------- */
+@supports (animation-timeline: view()) {
+  .aae-root .become-bg img {
+    animation: aae-settle linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+}
+@keyframes aae-settle { from { transform: scale(1.14); } to { transform: scale(1); } }
+
+/* ---------- Mobile menu: unfolds downward, links rise, bars become an X ---------- */
+@media (max-width: 1080px) {
+  .aae-nav .nav-mobile-panel {
+    display: flex; position: absolute; top: 100%; left: 0; right: 0;
+    box-shadow: 0 18px 30px rgba(44,43,41,0.08);
+    clip-path: inset(0 0 100% 0); visibility: hidden;
+    transition: clip-path 450ms var(--ease-rise), visibility 0s linear 450ms;
+  }
+  .aae-nav.mobile-open .nav-mobile-panel {
+    clip-path: inset(0 0 -40px 0); visibility: visible;
+    transition: clip-path 450ms var(--ease-rise), visibility 0s;
+  }
+  .aae-nav .nav-mobile-panel a {
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 300ms ease, transform 450ms var(--ease-rise);
+  }
+  .aae-nav.mobile-open .nav-mobile-panel a { opacity: 1; transform: none; }
+  .aae-nav.mobile-open .nav-mobile-panel a:nth-child(2) { transition-delay: 50ms; }
+  .aae-nav.mobile-open .nav-mobile-panel a:nth-child(3) { transition-delay: 100ms; }
+  .aae-nav.mobile-open .nav-mobile-panel a:nth-child(4) { transition-delay: 150ms; }
+  .aae-nav.mobile-open .nav-mobile-panel a:nth-child(5) { transition-delay: 200ms; }
+  .aae-nav .nav-toggle { --bar-shift: 6.5px; }
+  .aae-nav .nav-toggle span { transition: transform 300ms var(--ease-rise), opacity 200ms ease; }
+  .aae-nav.mobile-open .nav-toggle span:nth-child(1) { transform: translateY(var(--bar-shift)) rotate(45deg); }
+  .aae-nav.mobile-open .nav-toggle span:nth-child(2) { transform: scaleX(0); opacity: 0; }
+  .aae-nav.mobile-open .nav-toggle span:nth-child(3) { transform: translateY(calc(var(--bar-shift) * -1)) rotate(-45deg); }
+}
+@media (max-width: 768px) {
+  .aae-nav .nav-toggle { --bar-shift: 9.5px; }
+}
+
 /* ---------- Reduced motion: final states, nothing moves ---------- */
 @media (prefers-reduced-motion: reduce) {
   .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
   .aae-root .rise-line > span { transform: none; }
+  .aae-nav .nav-mobile-panel a { opacity: 1; transform: none; }
   .aae-root.js-motion .hero-image-frame::before, .aae-root.js-motion .hero-image-frame::after,
   .aae-root.js-motion .founder-portrait .frame::before, .aae-root.js-motion .founder-portrait .frame::after,
   .aae-root.js-motion .journal-image::before, .aae-root.js-motion .journal-image::after { clip-path: none; }

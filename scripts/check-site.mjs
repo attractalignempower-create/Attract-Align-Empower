@@ -110,6 +110,15 @@ check('pillar light exists', () => assert.ok(motionRules.some((r) => r.hover && 
 check('buttons sweep', () => assert.ok(motionRules.some((r) => r.sel.includes('.btn-solid::before') && /scaleX\(0\)/.test(r.body))));
 check('pointer listener is passive', () => assert.match(js, /'pointermove'[\s\S]{0,400}passive:\s*true/));
 
+// ---- Task 6: become zoom + mobile menu
+check('become photo settles on a view timeline', () =>
+  assert.match(css, /@supports\s*\(animation-timeline:\s*view\(\)\)[\s\S]*\.become-bg img[\s\S]*animation-timeline:\s*view\(\)/));
+check('mobile panel reveals with clip-path', () =>
+  assert.ok(motionRules.some((r) => r.sel.includes('.nav-mobile-panel') && /clip-path/.test(r.body))));
+check('hamburger morphs to X', () =>
+  assert.ok(motionRules.some((r) => r.sel.includes('.mobile-open .nav-toggle span') && /rotate/.test(r.body))));
+check('become headline rises on reveal', () => assert.match(js, /\.become-section h2/));
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }
