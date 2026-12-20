@@ -85,6 +85,13 @@ check('js-motion is set by the motion layer', () => assert.match(js, /classList\
 check('observer unobserves after reveal', () => assert.match(js, /unobserve\(/));
 check('menu closes on Escape', () => assert.match(js, /'Escape'/));
 
+// ---- Task 3: gold thread + page transitions
+check('page transitions on', () => assert.match(css, /@view-transition\s*{\s*navigation:\s*auto;?\s*}/));
+check('thread styled', () => assert.ok(motionRules.some((r) => r.sel.includes('.aae-thread'))));
+check('thread uses a scroll timeline where supported', () =>
+  assert.match(css, /@supports\s*\(animation-timeline:\s*scroll\(\)\)[\s\S]*animation-timeline:\s*scroll\(/));
+check('thread has a JS fallback', () => assert.match(js, /aae-thread/) && assert.match(js, /--p/));
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }

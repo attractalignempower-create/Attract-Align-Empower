@@ -748,6 +748,30 @@
   .aae-root .become-content .gold-line { margin-left: auto; margin-right: auto; }
 }
 
+/* ---------- Gold thread: reading progress along the nav ---------- */
+.aae-nav .aae-thread {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px;
+  background: var(--gold);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .aae-nav .aae-thread {
+    animation: aae-thread linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes aae-thread { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- Page transitions: nav holds still, page rises in ---------- */
+@view-transition { navigation: auto; }
+.aae-nav { view-transition-name: aae-nav; }
+::view-transition-old(root) { animation: aae-vt-out 280ms ease both; }
+::view-transition-new(root) { animation: aae-vt-in 520ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes aae-vt-out { to { opacity: 0; } }
+@keyframes aae-vt-in { from { opacity: 0; transform: translateY(12px); } }
+
 /* ---------- Reduced motion: final states, nothing moves ---------- */
 @media (prefers-reduced-motion: reduce) {
   .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
@@ -755,6 +779,7 @@
     animation: none !important;
     transition: none !important;
   }
+  @view-transition { navigation: none; }
 }
 /* aae-motion:end */
 </style>
@@ -1078,6 +1103,28 @@
         toggle.focus();
       }
     });
+  }
+
+  // ---------- Gold thread: CSS scroll timeline when supported, else rAF-throttled scroll ----------
+  if (nav) {
+    var thread = document.createElement('div');
+    thread.className = 'aae-thread';
+    thread.setAttribute('aria-hidden', 'true');
+    nav.appendChild(thread);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cssTimeline = window.CSS && CSS.supports('animation-timeline: scroll()');
+    if (!cssTimeline || reduce) {
+      var queued = false;
+      var paint = function () {
+        queued = false;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        thread.style.setProperty('--p', max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      };
+      window.addEventListener('scroll', function () {
+        if (!queued) { queued = true; requestAnimationFrame(paint); }
+      }, { passive: true });
+      paint();
+    }
   }
 })();
 /* aae-motion:end */

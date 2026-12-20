@@ -37,4 +37,26 @@
       }
     });
   }
+
+  // ---------- Gold thread: CSS scroll timeline when supported, else rAF-throttled scroll ----------
+  if (nav) {
+    var thread = document.createElement('div');
+    thread.className = 'aae-thread';
+    thread.setAttribute('aria-hidden', 'true');
+    nav.appendChild(thread);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cssTimeline = window.CSS && CSS.supports('animation-timeline: scroll()');
+    if (!cssTimeline || reduce) {
+      var queued = false;
+      var paint = function () {
+        queued = false;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        thread.style.setProperty('--p', max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      };
+      window.addEventListener('scroll', function () {
+        if (!queued) { queued = true; requestAnimationFrame(paint); }
+      }, { passive: true });
+      paint();
+    }
+  }
 })();
