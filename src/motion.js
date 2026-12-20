@@ -24,6 +24,40 @@
     targets.forEach(reveal);
   }
 
+  // ---------- Headlines: split on <br> into clipped lines that rise in turn ----------
+  // Inline wrappers that span a <br> (the gold <em>) are cloned onto each line they cover.
+  function splitLines(h) {
+    var lines = [[]];
+    (function walk(nodes, wrap) {
+      nodes.forEach(function (n) {
+        if (n.nodeName === 'BR') { lines.push([]); return; }
+        if (n.nodeType === 1 && n.querySelector('br')) {
+          walk(Array.prototype.slice.call(n.childNodes), function (child) {
+            var c = n.cloneNode(false); c.appendChild(child); return wrap(c);
+          });
+          return;
+        }
+        lines[lines.length - 1].push(wrap(n.cloneNode(true)));
+      });
+    })(Array.prototype.slice.call(h.childNodes), function (x) { return x; });
+    h.setAttribute('aria-label', lines.map(function (l) {
+      return l.map(function (n) { return n.textContent; }).join('').trim();
+    }).join(' '));
+    h.textContent = '';
+    lines.forEach(function (l, i) {
+      var outer = document.createElement('span');
+      var inner = document.createElement('span');
+      outer.className = 'rise-line';
+      outer.setAttribute('aria-hidden', 'true');
+      outer.style.setProperty('--i', i);
+      l.forEach(function (n) { inner.appendChild(n); });
+      outer.appendChild(inner);
+      h.appendChild(outer);
+    });
+  }
+  function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
+  root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
+
   // ---------- Menu: expose state, close on Escape ----------
   var nav = document.getElementById('aaeNav');
   var toggle = document.getElementById('navToggle');

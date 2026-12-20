@@ -92,6 +92,15 @@ check('thread uses a scroll timeline where supported', () =>
   assert.match(css, /@supports\s*\(animation-timeline:\s*scroll\(\)\)[\s\S]*animation-timeline:\s*scroll\(/));
 check('thread has a JS fallback', () => assert.match(js, /aae-thread/) && assert.match(js, /--p/));
 
+// ---- Task 4: hero arrival
+check('splitLines defined', () => assert.match(js, /function splitLines\(/));
+check('rise-line clips its text', () =>
+  assert.ok(motionRules.some((r) => r.sel.includes('.rise-line') && /overflow:\s*hidden|clip-path/.test(r.body))));
+check('rise-line has a reduced-motion final state', () =>
+  assert.ok(motionRules.some((r) => r.reduced && r.sel.includes('.rise-line') && /transform:\s*none/.test(r.body))));
+check('frames draw with clip-path', () =>
+  assert.ok(motionRules.some((r) => r.sel.includes('.hero-image-frame::before') && /clip-path/.test(r.body))));
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }

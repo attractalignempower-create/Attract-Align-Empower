@@ -772,9 +772,62 @@
 @keyframes aae-vt-out { to { opacity: 0; } }
 @keyframes aae-vt-in { from { opacity: 0; transform: translateY(12px); } }
 
+/* ---------- Headlines rise line by line out of a clip ---------- */
+.aae-root .rise-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders and italic overhang inside the clip */
+  padding: 0 .12em .1em; margin: 0 -.12em -.1em;
+}
+.aae-root .rise-line > span {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 1000ms var(--ease-rise) calc(var(--i, 0) * 110ms + 150ms);
+}
+.aae-root .is-risen .rise-line > span { transform: none; }
+
+/* ---------- Gold frames draw in from opposite corners, photo comes into focus ---------- */
+.aae-root .hero-image-frame, .aae-root .founder-portrait .frame, .aae-root .journal-image { position: relative; }
+.aae-root .founder-portrait .frame { --frame-c: var(--taupe); }
+.aae-root.js-motion .hero-image-frame,
+.aae-root.js-motion .founder-portrait .frame,
+.aae-root.js-motion .journal-image { border-color: transparent; }
+.aae-root.js-motion .hero-image-frame::before, .aae-root.js-motion .hero-image-frame::after,
+.aae-root.js-motion .founder-portrait .frame::before, .aae-root.js-motion .founder-portrait .frame::after,
+.aae-root.js-motion .journal-image::before, .aae-root.js-motion .journal-image::after {
+  content: ''; position: absolute; inset: -1px; pointer-events: none;
+  border: 0 solid var(--frame-c, var(--gold));
+}
+.aae-root.js-motion .hero-image-frame::before,
+.aae-root.js-motion .founder-portrait .frame::before,
+.aae-root.js-motion .journal-image::before {
+  border-top-width: 1px; border-left-width: 1px; clip-path: inset(0 100% 100% 0);
+}
+.aae-root.js-motion .hero-image-frame::after,
+.aae-root.js-motion .founder-portrait .frame::after,
+.aae-root.js-motion .journal-image::after {
+  border-bottom-width: 1px; border-right-width: 1px; clip-path: inset(100% 0 0 100%);
+}
+.aae-root.js-motion .in-view .hero-image-frame::before, .aae-root.js-motion .in-view .hero-image-frame::after,
+.aae-root.js-motion .in-view .frame::before, .aae-root.js-motion .in-view .frame::after,
+.aae-root.js-motion .journal-image.in-view::before, .aae-root.js-motion .journal-image.in-view::after {
+  animation: aae-draw 1100ms var(--ease-rise) 200ms both;
+}
+.aae-root.js-motion .in-view .hero-image-frame img,
+.aae-root.js-motion .in-view .frame img,
+.aae-root.js-motion .journal-image.in-view img {
+  animation: aae-focus 1200ms var(--ease-rise) both;
+}
+@keyframes aae-draw { to { clip-path: inset(0); } }
+@keyframes aae-focus { from { transform: scale(1.06); filter: blur(6px); } }
+
 /* ---------- Reduced motion: final states, nothing moves ---------- */
 @media (prefers-reduced-motion: reduce) {
   .aae-root.js-motion .fade-up { opacity: 1; transform: none; }
+  .aae-root .rise-line > span { transform: none; }
+  .aae-root.js-motion .hero-image-frame::before, .aae-root.js-motion .hero-image-frame::after,
+  .aae-root.js-motion .founder-portrait .frame::before, .aae-root.js-motion .founder-portrait .frame::after,
+  .aae-root.js-motion .journal-image::before, .aae-root.js-motion .journal-image::after { clip-path: none; }
   .aae-root *, .aae-root *::before, .aae-root *::after {
     animation: none !important;
     transition: none !important;
@@ -1192,6 +1245,40 @@
   } else {
     targets.forEach(reveal);
   }
+
+  // ---------- Headlines: split on <br> into clipped lines that rise in turn ----------
+  // Inline wrappers that span a <br> (the gold <em>) are cloned onto each line they cover.
+  function splitLines(h) {
+    var lines = [[]];
+    (function walk(nodes, wrap) {
+      nodes.forEach(function (n) {
+        if (n.nodeName === 'BR') { lines.push([]); return; }
+        if (n.nodeType === 1 && n.querySelector('br')) {
+          walk(Array.prototype.slice.call(n.childNodes), function (child) {
+            var c = n.cloneNode(false); c.appendChild(child); return wrap(c);
+          });
+          return;
+        }
+        lines[lines.length - 1].push(wrap(n.cloneNode(true)));
+      });
+    })(Array.prototype.slice.call(h.childNodes), function (x) { return x; });
+    h.setAttribute('aria-label', lines.map(function (l) {
+      return l.map(function (n) { return n.textContent; }).join('').trim();
+    }).join(' '));
+    h.textContent = '';
+    lines.forEach(function (l, i) {
+      var outer = document.createElement('span');
+      var inner = document.createElement('span');
+      outer.className = 'rise-line';
+      outer.setAttribute('aria-hidden', 'true');
+      outer.style.setProperty('--i', i);
+      l.forEach(function (n) { inner.appendChild(n); });
+      outer.appendChild(inner);
+      h.appendChild(outer);
+    });
+  }
+  function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
+  root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
 
   // ---------- Menu: expose state, close on Escape ----------
   var nav = document.getElementById('aaeNav');
