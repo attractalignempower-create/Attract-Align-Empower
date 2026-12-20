@@ -119,6 +119,17 @@ check('hamburger morphs to X', () =>
   assert.ok(motionRules.some((r) => r.sel.includes('.mobile-open .nav-toggle span') && /rotate/.test(r.body))));
 check('become headline rises on reveal', () => assert.match(js, /\.become-section h2/));
 
+// ---- Final review fixes
+check('fade-up timing keeps the pages\' d1-d3 stagger', () => {
+  const r = motionRules.find((r) => !r.reduced && r.sel === '.aae-root.js-motion .fade-up');
+  assert.ok(!/(^|[;\s])transition\s*:/.test(r.body), 'transition shorthand resets transition-delay');
+});
+check('late script settles on-screen content before hiding anything', () => {
+  const settle = js.indexOf('aae-still');
+  assert.ok(settle > 0 && settle < js.indexOf("classList.add('js-motion')"), 'settle step must run before js-motion is added');
+  assert.ok(motionRules.some((r) => r.sel.includes('.aae-still') && /animation:\s*none/.test(r.body)));
+});
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); } catch (e) { failed++; console.error(`FAIL ${name}\n  ${e.message.split('\n')[0]}`); }

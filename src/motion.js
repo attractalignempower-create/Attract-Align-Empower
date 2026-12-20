@@ -1,7 +1,6 @@
 (function () {
   var root = document.getElementById('aae-top');
   if (!root) return;
-  root.classList.add('js-motion');
 
   // ---------- Reveal on scroll: starts just before an element enters, runs once ----------
   function reveal(el) {
@@ -10,6 +9,22 @@
     el.querySelectorAll('.gold-line').forEach(function (l) { l.classList.add('revealed'); });
     el.dispatchEvent(new CustomEvent('aae:reveal'));
   }
+
+  // If this runs after the reader can already see the page (deferred or delayed-until-interaction
+  // JS), settle what is on screen first so nothing visible vanishes and replays.
+  var late = document.readyState === 'complete' || window.scrollY > 0;
+  if (late) {
+    var onScreen = [];
+    root.querySelectorAll('.fade-up').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) onScreen.push(el);
+    });
+    onScreen.forEach(function (el) { el.classList.add('aae-still', 'aae-instant'); reveal(el); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      onScreen.forEach(function (el) { el.classList.remove('aae-instant'); });
+    }); });
+  }
+  root.classList.add('js-motion');
   var targets = root.querySelectorAll('.fade-up, .section-head .gold-line');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
@@ -56,10 +71,14 @@
     });
   }
   function rise(h) { requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.add('is-risen'); }); }); }
-  root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) { splitLines(h); rise(h); });
+  root.querySelectorAll('.aae-hero h1, .page-hero h1').forEach(function (h) {
+    splitLines(h);
+    if (late) h.classList.add('is-risen'); else rise(h);
+  });
   root.querySelectorAll('.become-section h2').forEach(function (h) {
     var host = h.closest('.fade-up');
     splitLines(h);
+    if (late && host && host.classList.contains('aae-still')) return h.classList.add('is-risen');
     if (!host || host.classList.contains('in-view')) return rise(h);
     host.addEventListener('aae:reveal', function () { rise(h); }, { once: true });
   });
